@@ -187,8 +187,8 @@ function launchIncomingBall() {
   const targetX = targetSlot.x + (Math.random() - 0.5) * 40;
   const targetY = targetSlot.y + (Math.random() - 0.5) * 40;
 
-  // Varied speed & arc based on level
-  const flightFrames = currentLevel === 2 ? 52 + Math.random() * 14 : 72 + Math.random() * 18;
+  // Varied speed & arc based on level (Level 1 is beginner-friendly & slow)
+  const flightFrames = currentLevel === 2 ? 52 + Math.random() * 14 : 105 + Math.random() * 20;
   ball.x = awayServer.x - 18;
   ball.y = awayServer.y;
   ball.z = 26;
@@ -519,15 +519,30 @@ function drawPlayers(players, isHome) {
 }
 
 function drawBall() {
-  // Landing target marker for incoming ball
+  // Landing target marker / highlighted interception area for incoming ball
   if (rallyActive && ball.lastTouch === "away" && ball.targetX !== null) {
-    ctx.beginPath();
-    ctx.arc(ball.targetX, ball.targetY, 18, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 4]);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    if (currentLevel === 1) {
+      ctx.beginPath();
+      ctx.arc(ball.targetX, ball.targetY, 28, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
+      ctx.fill();
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.fillStyle = "#dcfce7";
+      ctx.font = "bold 10px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("MOVE HERE", ball.targetX, ball.targetY + 38);
+    } else {
+      ctx.beginPath();
+      ctx.arc(ball.targetX, ball.targetY, 18, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   // Motion trail
@@ -714,7 +729,11 @@ startGameBtn.addEventListener("click", () => {
   resetPositions();
   placeBallAtServer();
   updateScoreboard(`LVL ${currentLevel} • READY`);
-  showBanner(`Level ${currentLevel} Started! Press SPACE to Serve`, 100);
+  if (currentLevel === 1) {
+    showBanner("Step 1: Arrange Players 1-6 (Front: P2-P4, Back: P1,P5,P6). Press SPACE!", 160);
+  } else {
+    showBanner("Level 2 (Pro) Started! Press SPACE to Serve", 100);
+  }
 });
 
 updateScoreboard("READY");
