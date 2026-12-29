@@ -450,13 +450,19 @@ function updateGame() {
       closest.x += Math.cos(angle) * aiSpeed;
       closest.y += Math.sin(angle) * aiSpeed;
     }
-    // Away hit
+    // Away hit: aim toward a varying Home court zone
     if (minDist < closest.radius + ball.radius + 10 && ball.z < 48 && ball.lastTouch === "home") {
-      const returnBoost = currentLevel === 2 ? 1.5 : 0;
-      ball.vx = -(5.0 + returnBoost + Math.random() * 1.6);
-      ball.vy = (Math.random() - 0.5) * 3.2;
-      ball.vz = 5.5;
+      const targetSlot = HOME_SLOTS[Math.floor(Math.random() * HOME_SLOTS.length)];
+      const aimX = targetSlot.x + (Math.random() - 0.5) * 45;
+      const aimY = targetSlot.y + (Math.random() - 0.5) * 45;
+      const frames = currentLevel === 2 ? 44 + Math.random() * 10 : 68 + Math.random() * 14;
+      ball.vx = (aimX - ball.x) / frames;
+      ball.vy = (aimY - ball.y) / frames;
+      ball.vz = (0.18 * frames) / 2 - ball.z / frames;
+      ball.targetX = aimX;
+      ball.targetY = aimY;
       ball.lastTouch = "away";
+      showBanner(`Opponent #${awayPlayers.indexOf(closest) + 1} attacks P${targetSlot.pos}!`, 45);
     }
   }
 
@@ -673,11 +679,17 @@ function drawPlayers(players, isHome) {
     // Small head above jersey
     ctx.beginPath();
     ctx.arc(p.x, p.y - p.radius - 5, 7, 0, Math.PI * 2);
-    ctx.fillStyle = "#fde68a";
+    ctx.fillStyle = isHome ? "#fde68a" : "#fed7aa";
     ctx.fill();
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#1e293b";
+    ctx.strokeStyle = isHome ? "#1e293b" : "#881337";
     ctx.stroke();
+
+    // Opponent headband to keep teams visually distinct
+    if (!isHome) {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(p.x - 6, p.y - p.radius - 9, 12, 3);
+    }
 
     // Player number (1 to 6)
     ctx.fillStyle = "#ffffff";
