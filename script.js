@@ -1,0 +1,486 @@
+const canvas = document.getElementById("courtCanvas");
+const ctx = canvas.getContext("2d");
+
+const homeScoreEl = document.getElementById("homeScore");
+const awayScoreEl = document.getElementById("awayScore");
+const rallyStatusEl = document.getElementById("rallyStatus");
+const serveBtn = document.getElementById("serveBtn");
+const rotateBtn = document.getElementById("rotateBtn");
+const resetBtn = document.getElementById("resetBtn");
+
+// Court dimensions inside 960x540 canvas
+const COURT = {
+  x: 70,
+  y: 55,
+  w: 820,
+  h: 430,
+  netX: 480,
+  attackOffset: 136, // 3m attack line from center
+};
+
+// Standard 6-position coordinates on Home (left) side
+const HOME_SLOTS = [
+  { pos: 1, role: "Server", x: 165, y: 390 }, // P1: Back Right
+  { pos: 2, role: "Front R", x: 385, y: 390 }, // P2: Front Right
+  { pos: 3, role: "Middle", x: 385, y: 270 }, // P3: Front Center
+  { pos: 4, role: "Front L", x: 385, y: 150 }, // P4: Front Left
+  { pos: 5, role: "Back L", x: 165, y: 150 }, // P5: Back Left
+  { pos: 6, role: "Libero", x: 165, y: 270 }, // P6: Back Center
+];
+
+// Opponent (Away) 6-position coordinates on Right side
+const AWAY_SLOTS = [
+  { pos: 1, role: "Server", x: 795, y: 150 },
+  { pos: 2, role: "Front R", x: 575, y: 150 },
+  { pos: 3, role: "Middle", x: 575, y: 270 },
+  { pos: 4, role: "Front L", x: 575, y: 390 },
+  { pos: 5, role: "Back L", x: 795, y: 390 },
+  { pos: 6, role: "Libero", x: 795, y: 270 },
+];
+
+const PLAYER_NAMES = ["S", "OP", "MB1", "OH1", "OH2", "L"];
+
+let homeScore = 0;
+let awayScore = 0;
+let selectedIndex = 0; // Index in homePlayers
+let rallyActive = false;
+let messageText = "Press SPACE or click Serve to start!";
+let messageTimer = 0;
+
+const keys = {};
+
+const homePlayers = HOME_SLOTS.map((slot, i) => ({
+  id: i,
+  label: PLAYER_NAMES[i],
+  pos: slot.pos,
+  role: slot.role,
+  x: slot.x,
+  y: slot.y,
+  homeX: slot.x,
+  homeY: slot.y,
+  radius: 20,
+  color: "#0ea5e9",
+}));
+
+const awayPlayers = AWAY_SLOTS.map((slot, i) => ({
+  id: i,
+  label: `A${i + 1}`,
+  pos: slot.pos,
+  role: slot.role,
+  x: slot.x,
+  y: slot.y,
+  homeX: slot.x,
+  homeY: slot.y,
+  radius: 20,
+  color: "#f43f5e",
+}));
+
+const ball = {
+  x: HOME_SLOTS[0].x + 24,
+  y: HOME_SLOTS[0].y - 10,
+  z: 28, // height above court for 2.5D shadow & arc
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  radius: 13,
+  lastTouch: "home",
+};
+
+function updateScoreboard(statusText) {
+  homeScoreEl.textContent = homeScore;
+  awayScoreEl.textContent = awayScore;
+  if (statusText) {
+    rallyStatusEl.textContent = statusText;
+  }
+}
+
+function showBanner(text, duration = 110) {
+  messageText = text;
+  messageTimer = duration;
+}
+
+function resetPositions() {
+  homePlayers.forEach((p) => {
+    p.x = p.homeX;
+    p.y = p.homeY;
+  });
+  awayPlayers.forEach((p) => {
+    p.x = p.homeX;
+    p.y = p.homeY;
+  });
+}
+
+function placeBallAtServer() {
+  const server = homePlayers.find((p) => p.pos === 1) || homePlayers[0];
+  selectedIndex = homePlayers.indexOf(server);
+  ball.x = server.x + 24;
+  ball.y = server.y - 8;
+  ball.z = 26;
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.vz = 0;
+  ball.lastTouch = "home";
+}
+
+function rotateHomeTeam() {
+  // Standard clockwise rotation: P1 -> P6 -> P5 -> P4 -> P3 -> P2 -> P1
+  homePlayers.forEach((p) => {
+    p.pos = p.pos === 1 ? 6 : p.pos - 1;
+    const targetSlot = HOME_SLOTS.find((s) => s.pos === p.pos);
+    p.homeX = targetSlot.x;
+    p.homeY = targetSlot.y;
+    p.role = targetSlot.role;
+    p.x = targetSlot.x;
+    p.y = targetSlot.y;
+  });
+  if (!rallyActive) {
+    placeBallAtServer();
+  }
+  showBanner("Team Rotated Clockwise!", 90);
+}
+
+function serveBall() {
+  if (rallyActive) {
+    // Try manual hit if ball is near selected player
+    tryPlayerHit(homePlayers[selectedIndex]);
+    return;
+  }
+  resetPositions();
+  placeBallAtServer();
+  rallyActive = true;
+  ball.vx = 5.4 + Math.random() * 1.4;
+  ball.vy = (Math.random() - 0.5) * 2.8;
+  ball.vz = 5.8;
+  ball.lastTouch = "home";
+  updateScoreboard("IN PLAY");
+  showBanner("Nice Serve!", 60);
+}
+
+function tryPlayerHit(player) {
+  const dx = ball.x - player.x;
+  const dy = ball.y - player.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < player.radius + ball.radius + 22 && ball.z < 55) {
+    ball.vx = 5.2 + Math.random() * 1.8;
+    ball.vy = (Math.random() - 0.5) * 3.2;
+    ball.vz = 5.6;
+    ball.lastTouch = "home";
+    showBanner(`${player.label} (P${player.pos}) Pass!`, 50);
+    return true;
+  }
+  return false;
+}
+
+function scorePoint(winner) {
+  rallyActive = false;
+  if (winner === "home") {
+    homeScore += 1;
+    rotateHomeTeam();
+    updateScoreboard("HOME POINT");
+    showBanner("Point! Home Scores & Rotates", 110);
+  } else {
+    awayScore += 1;
+    updateScoreboard("AWAY POINT");
+    showBanner("Away Scores! Press SPACE to Serve", 110);
+  }
+  resetPositions();
+  placeBallAtServer();
+}
+
+function updateGame() {
+  // Move selected player with WASD / Arrow keys
+  const activePlayer = homePlayers[selectedIndex];
+  const speed = 4.2;
+  if (keys["ArrowUp"] || keys["KeyW"]) activePlayer.y -= speed;
+  if (keys["ArrowDown"] || keys["KeyS"]) activePlayer.y += speed;
+  if (keys["ArrowLeft"] || keys["KeyA"]) activePlayer.x -= speed;
+  if (keys["ArrowRight"] || keys["KeyD"]) activePlayer.x += speed;
+
+  // Keep player inside Home half
+  activePlayer.x = Math.max(COURT.x + 18, Math.min(COURT.netX - 24, activePlayer.x));
+  activePlayer.y = Math.max(COURT.y + 18, Math.min(COURT.y + COURT.h - 18, activePlayer.y));
+
+  if (!rallyActive) return;
+
+  // Ball physics
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+  ball.z += ball.vz;
+  ball.vz -= 0.18; // gravity
+
+  // Gentle AI for Away team: closest away player moves toward ball
+  if (ball.x > COURT.netX) {
+    let closest = awayPlayers[0];
+    let minDist = Infinity;
+    awayPlayers.forEach((p) => {
+      const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+      if (d < minDist) {
+        minDist = d;
+        closest = p;
+      }
+    });
+    const angle = Math.atan2(ball.y - closest.y, ball.x - closest.x);
+    if (minDist > 12) {
+      closest.x += Math.cos(angle) * 3.1;
+      closest.y += Math.sin(angle) * 3.1;
+    }
+    // Away hit
+    if (minDist < closest.radius + ball.radius + 10 && ball.z < 48 && ball.lastTouch === "home") {
+      ball.vx = -(5.0 + Math.random() * 1.8);
+      ball.vy = (Math.random() - 0.5) * 3.2;
+      ball.vz = 5.5;
+      ball.lastTouch = "away";
+    }
+  }
+
+  // Auto-select closest Home player when ball comes to Home side
+  if (ball.x < COURT.netX && ball.lastTouch === "away") {
+    homePlayers.forEach((p) => {
+      const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+      if (d < p.radius + ball.radius + 12 && ball.z < 48) {
+        ball.vx = 5.2 + Math.random() * 1.6;
+        ball.vy = (Math.random() - 0.5) * 3.0;
+        ball.vz = 5.6;
+        ball.lastTouch = "home";
+        showBanner(`${p.label} (P${p.pos}) Returned!`, 45);
+      }
+    });
+  }
+
+  // Check if ball hits the floor
+  if (ball.z <= 0) {
+    ball.z = 0;
+    const inBoundsY = ball.y >= COURT.y && ball.y <= COURT.y + COURT.h;
+    const inHome = ball.x >= COURT.x && ball.x < COURT.netX && inBoundsY;
+    const inAway = ball.x > COURT.netX && ball.x <= COURT.x + COURT.w && inBoundsY;
+
+    if (inAway) {
+      scorePoint("home");
+    } else if (inHome) {
+      scorePoint("away");
+    } else {
+      // Out of bounds
+      scorePoint(ball.lastTouch === "home" ? "away" : "home");
+    }
+  }
+}
+
+function drawCourt() {
+  // Outer arena floor
+  ctx.fillStyle = "#162032";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Court surface
+  const grad = ctx.createLinearGradient(COURT.x, COURT.y, COURT.x + COURT.w, COURT.y + COURT.h);
+  grad.addColorStop(0, "#d97706");
+  grad.addColorStop(0.5, "#ea580c");
+  grad.addColorStop(1, "#d97706");
+  ctx.fillStyle = grad;
+  ctx.fillRect(COURT.x, COURT.y, COURT.w, COURT.h);
+
+  // Subtle wood plank lines
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
+  ctx.lineWidth = 1;
+  for (let y = COURT.y + 20; y < COURT.y + COURT.h; y += 22) {
+    ctx.beginPath();
+    ctx.moveTo(COURT.x, y);
+    ctx.lineTo(COURT.x + COURT.w, y);
+    ctx.stroke();
+  }
+
+  // Clear boundary lines
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(COURT.x, COURT.y, COURT.w, COURT.h);
+
+  // Center line
+  ctx.beginPath();
+  ctx.moveTo(COURT.netX, COURT.y);
+  ctx.lineTo(COURT.netX, COURT.y + COURT.h);
+  ctx.stroke();
+
+  // 3-meter attack lines (Home & Away)
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(COURT.netX - COURT.attackOffset, COURT.y);
+  ctx.lineTo(COURT.netX - COURT.attackOffset, COURT.y + COURT.h);
+  ctx.moveTo(COURT.netX + COURT.attackOffset, COURT.y);
+  ctx.lineTo(COURT.netX + COURT.attackOffset, COURT.y + COURT.h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Net posts & net mesh
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(COURT.netX - 5, COURT.y - 12, 10, 14);
+  ctx.fillRect(COURT.netX - 5, COURT.y + COURT.h - 2, 10, 14);
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(COURT.netX, COURT.y - 6);
+  ctx.lineTo(COURT.netX, COURT.y + COURT.h + 6);
+  ctx.stroke();
+
+  // Side labels
+  ctx.font = "bold 13px Segoe UI, sans-serif";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+  ctx.textAlign = "center";
+  ctx.fillText("HOME COURT (6 POSITIONS)", COURT.x + COURT.w * 0.25, COURT.y - 16);
+  ctx.fillText("AWAY COURT", COURT.x + COURT.w * 0.75, COURT.y - 16);
+}
+
+function drawPlayers(players, isHome) {
+  players.forEach((p, idx) => {
+    const isSelected = isHome && idx === selectedIndex;
+
+    // Selection ring
+    if (isSelected) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius + 7, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    // Player shadow
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + p.radius - 2, p.radius * 0.85, 7, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+    ctx.fill();
+
+    // Player circle
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    // Player label
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(p.label, p.x, p.y - 1);
+
+    // Position badge (P1..P6)
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(p.x - 14, p.y + p.radius + 4, 28, 15);
+    ctx.fillStyle = isHome ? "#38bdf8" : "#fda4af";
+    ctx.font = "bold 10px Segoe UI, sans-serif";
+    ctx.fillText(`P${p.pos}`, p.x, p.y + p.radius + 12);
+  });
+}
+
+function drawBall() {
+  // Shadow on court
+  const shadowScale = Math.max(0.45, 1 - ball.z / 160);
+  ctx.beginPath();
+  ctx.ellipse(
+    ball.x,
+    ball.y + 8,
+    ball.radius * shadowScale,
+    ball.radius * 0.45 * shadowScale,
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.fill();
+
+  // Volleyball drawn above shadow by ball.z
+  const drawY = ball.y - ball.z;
+  ctx.beginPath();
+  ctx.arc(ball.x, drawY, ball.radius, 0, Math.PI * 2);
+  ctx.fillStyle = "#fef08a";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#1e293b";
+  ctx.stroke();
+
+  // Volleyball seam lines
+  ctx.beginPath();
+  ctx.arc(ball.x, drawY, ball.radius * 0.72, -0.4, 2.2);
+  ctx.strokeStyle = "#0284c7";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function drawBanner() {
+  if (messageTimer > 0) {
+    messageTimer -= 1;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.fillRect(canvas.width / 2 - 190, 12, 380, 30);
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(canvas.width / 2 - 190, 12, 380, 30);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 13px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(messageText, canvas.width / 2, 27);
+  }
+}
+
+function gameLoop() {
+  updateGame();
+  drawCourt();
+  drawPlayers(homePlayers, true);
+  drawPlayers(awayPlayers, false);
+  drawBall();
+  drawBanner();
+  requestAnimationFrame(gameLoop);
+}
+
+// Event listeners
+window.addEventListener("keydown", (e) => {
+  keys[e.code] = true;
+  if (e.code === "Space") {
+    e.preventDefault();
+    serveBall();
+  } else if (e.code === "KeyR") {
+    rotateHomeTeam();
+  } else if (e.key >= "1" && e.key <= "6") {
+    const posNum = Number(e.key);
+    const idx = homePlayers.findIndex((p) => p.pos === posNum);
+    if (idx !== -1) selectedIndex = idx;
+  }
+});
+
+window.addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
+
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const clickX = (e.clientX - rect.left) * scaleX;
+  const clickY = (e.clientY - rect.top) * scaleY;
+
+  homePlayers.forEach((p, idx) => {
+    if (Math.hypot(clickX - p.x, clickY - p.y) <= p.radius + 8) {
+      selectedIndex = idx;
+      showBanner(`Selected ${p.label} (P${p.pos} - ${p.role})`, 60);
+    }
+  });
+});
+
+serveBtn.addEventListener("click", serveBall);
+rotateBtn.addEventListener("click", rotateHomeTeam);
+resetBtn.addEventListener("click", () => {
+  homeScore = 0;
+  awayScore = 0;
+  rallyActive = false;
+  resetPositions();
+  placeBallAtServer();
+  updateScoreboard("READY");
+  showBanner("Match Reset!", 70);
+});
+
+updateScoreboard("READY");
+placeBallAtServer();
+gameLoop();

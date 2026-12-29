@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Volleyball Position Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="ball-icon">🏐</span>
+        <h1>Volleyball Court &amp; Positions</h1>
+      </div>
+
+      <div class="scoreboard" aria-label="Scoreboard">
+        <div class="team-score home">
+          <span class="team-label">HOME (YOU)</span>
+          <span id="homeScore" class="score-value">0</span>
+        </div>
+        <div class="score-divider">
+          <span id="rallyStatus" class="rally-badge">READY</span>
+          <span class="vs-text">VS</span>
+        </div>
+        <div class="team-score away">
+          <span class="team-label">AWAY (CPU)</span>
+          <span id="awayScore" class="score-value">0</span>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button id="serveBtn" class="btn btn-primary">Serve (Space)</button>
+        <button id="rotateBtn" class="btn btn-secondary">Rotate (R)</button>
+        <button id="resetBtn" class="btn btn-ghost">Reset</button>
+      </div>
+    </header>
+
+    <main class="game-stage">
+      <canvas id="courtCanvas" width="960" height="540"></canvas>
+    </main>
+
+    <footer class="info-bar">
+      <div class="legend">
+        <span class="legend-title">6 Court Positions:</span>
+        <span class="pos-chip"><strong>P1</strong> Back Right (Server)</span>
+        <span class="pos-chip"><strong>P2</strong> Front Right</span>
+        <span class="pos-chip"><strong>P3</strong> Front Center</span>
+        <span class="pos-chip"><strong>P4</strong> Front Left</span>
+        <span class="pos-chip"><strong>P5</strong> Back Left</span>
+        <span class="pos-chip"><strong>P6</strong> Back Center</span>
+      </div>
+      <div class="hint">
+        Click any Home player (or press <strong>1–6</strong>) to select • <strong>WASD / Arrows</strong> to move • <strong>Space</strong> to Serve / Hit • <strong>R</strong> to Rotate
+      </div>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
