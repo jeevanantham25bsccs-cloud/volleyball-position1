@@ -68,6 +68,7 @@ let level2Unlocked = localStorage.getItem("volleyball_level2_unlocked") === "tru
 let formationRewarded = false;
 const ENV_MODES = ["NORMAL", "WIND", "SLICK"];
 let envMode = "NORMAL";
+const hitEffects = [];
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
 
@@ -466,15 +467,31 @@ function updateGame() {
       const p = homePlayers[i];
       const d = Math.hypot(ball.x - p.x, ball.y - p.y);
       if (d <= p.radius + ball.radius + hitMargin) {
-        homeScore += 1;
+        const accuratePos = Math.hypot(p.x - p.homeX, p.y - p.homeY) <= 55;
+        const pointsEarned = accuratePos ? 3 : 1;
+        homeScore += pointsEarned;
+        hitEffects.push({
+          x: ball.x,
+          y: ball.y - ball.z,
+          radius: 14,
+          alpha: 1,
+          text: accuratePos ? `+${pointsEarned} PERFECT!` : `+${pointsEarned}`,
+          color: accuratePos ? "#fbbf24" : "#38bdf8",
+        });
+
         ball.vx = 5.4 + Math.random() * 1.5;
         ball.vy = (Math.random() - 0.5) * 3.0;
         ball.vz = 5.6;
         ball.lastTouch = "home";
         ball.targetX = null;
         ball.targetY = null;
-        updateScoreboard("INTERCEPTED!");
-        showBanner(`Intercepted by Player #${i + 1} (P${p.pos})! +1`, 75);
+        updateScoreboard(accuratePos ? "PERFECT INTERCEPT!" : "INTERCEPTED!");
+        showBanner(
+          accuratePos
+            ? `Perfect Position! Player #${i + 1} (P${p.pos}) +${pointsEarned}`
+            : `Intercepted by Player #${i + 1} (P${p.pos})! +${pointsEarned}`,
+          75
+        );
         if (currentLevel === 1 && homeScore >= LEVEL1_TARGET) {
           endLevel1(true);
         }
@@ -786,12 +803,38 @@ function drawSelectedHud() {
   ctx.fillText(text, COURT.x + 10, 25);
 }
 
+function drawHitEffects() {
+  for (let i = hitEffects.length - 1; i >= 0; i--) {
+    const fx = hitEffects[i];
+    ctx.save();
+    ctx.globalAlpha = fx.alpha;
+    ctx.beginPath();
+    ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+    ctx.strokeStyle = fx.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.fillStyle = fx.color;
+    ctx.font = "bold 14px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(fx.text, fx.x, fx.y - fx.radius - 6);
+    ctx.restore();
+
+    fx.radius += 1.6;
+    fx.alpha -= 0.035;
+    if (fx.alpha <= 0) {
+      hitEffects.splice(i, 1);
+    }
+  }
+}
+
 function gameLoop() {
   updateGame();
   drawCourt();
   drawPlayers(homePlayers, true);
   drawPlayers(awayPlayers, false);
   drawBall();
+  drawHitEffects();
   drawSelectedHud();
   drawBanner();
   requestAnimationFrame(gameLoop);
