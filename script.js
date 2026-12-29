@@ -197,11 +197,12 @@ function launchIncomingBall() {
   // Pick a random opponent server & a random target zone on Home court
   const awayServer = awayPlayers[Math.floor(Math.random() * awayPlayers.length)];
   const targetSlot = HOME_SLOTS[Math.floor(Math.random() * HOME_SLOTS.length)];
-  const targetX = targetSlot.x + (Math.random() - 0.5) * 40;
-  const targetY = targetSlot.y + (Math.random() - 0.5) * 40;
+  const spread = currentLevel === 2 ? 70 : 40;
+  const targetX = Math.max(COURT.x + 25, Math.min(COURT.netX - 25, targetSlot.x + (Math.random() - 0.5) * spread));
+  const targetY = Math.max(COURT.y + 25, Math.min(COURT.y + COURT.h - 25, targetSlot.y + (Math.random() - 0.5) * spread));
 
-  // Varied speed & arc based on level (Level 1 is beginner-friendly & slow)
-  const flightFrames = currentLevel === 2 ? 52 + Math.random() * 14 : 105 + Math.random() * 20;
+  // Varied speed & arc based on level (Level 2 is fast & challenging)
+  const flightFrames = currentLevel === 2 ? 36 + Math.random() * 10 : 105 + Math.random() * 20;
   ball.x = awayServer.x - 18;
   ball.y = awayServer.y;
   ball.z = 26;
@@ -390,10 +391,11 @@ function updateGame() {
 
   // Accurate collision detection for Home player interception
   if (ball.x < COURT.netX && ball.lastTouch === "away" && ball.z <= 42 && ball.z >= 0) {
+    const hitMargin = currentLevel === 2 ? 2 : 6;
     for (let i = 0; i < homePlayers.length; i++) {
       const p = homePlayers[i];
       const d = Math.hypot(ball.x - p.x, ball.y - p.y);
-      if (d <= p.radius + ball.radius + 6) {
+      if (d <= p.radius + ball.radius + hitMargin) {
         homeScore += 1;
         ball.vx = 5.4 + Math.random() * 1.5;
         ball.vy = (Math.random() - 0.5) * 3.0;
@@ -798,7 +800,7 @@ function restartLevel() {
     showBanner("Level 1 Restarted! Arrange players & press SPACE!", 110);
   } else {
     stopLevelTimer();
-    showBanner("Match Reset!", 70);
+    showBanner("Level 2 (Pro): Fast shots & sharp angles! Press SPACE!", 130);
   }
 }
 
@@ -857,7 +859,7 @@ startGameBtn.addEventListener("click", () => {
     showBanner("Step 1: Arrange Players 1-6 (Front: P2-P4, Back: P1,P5,P6). Press SPACE!", 160);
   } else {
     stopLevelTimer();
-    showBanner("Level 2 (Pro) Started! Press SPACE to Serve", 100);
+    showBanner("Level 2 (Pro): Fast shots & sharp angles! Press SPACE!", 130);
   }
 });
 
