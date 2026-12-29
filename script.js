@@ -7,6 +7,10 @@ const rallyStatusEl = document.getElementById("rallyStatus");
 const serveBtn = document.getElementById("serveBtn");
 const rotateBtn = document.getElementById("rotateBtn");
 const resetBtn = document.getElementById("resetBtn");
+const homeScreen = document.getElementById("homeScreen");
+const startGameBtn = document.getElementById("startGameBtn");
+const level1Btn = document.getElementById("level1Btn");
+const level2Btn = document.getElementById("level2Btn");
 
 // Court dimensions inside 960x540 canvas
 const COURT = {
@@ -44,6 +48,8 @@ let homeScore = 0;
 let awayScore = 0;
 let selectedIndex = 0; // Index in homePlayers
 let rallyActive = false;
+let gameStarted = false;
+let currentLevel = 1;
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
 
@@ -140,6 +146,7 @@ function rotateHomeTeam() {
 }
 
 function serveBall() {
+  if (!gameStarted) return;
   if (rallyActive) {
     // Try manual hit if ball is near selected player
     tryPlayerHit(homePlayers[selectedIndex]);
@@ -148,11 +155,12 @@ function serveBall() {
   resetPositions();
   placeBallAtServer();
   rallyActive = true;
-  ball.vx = 5.4 + Math.random() * 1.4;
+  const speedBoost = currentLevel === 2 ? 1.4 : 0;
+  ball.vx = 5.4 + speedBoost + Math.random() * 1.2;
   ball.vy = (Math.random() - 0.5) * 2.8;
   ball.vz = 5.8;
   ball.lastTouch = "home";
-  updateScoreboard("IN PLAY");
+  updateScoreboard(`LVL ${currentLevel} • IN PLAY`);
   showBanner("Nice Serve!", 60);
 }
 
@@ -220,13 +228,15 @@ function updateGame() {
       }
     });
     const angle = Math.atan2(ball.y - closest.y, ball.x - closest.x);
+    const aiSpeed = currentLevel === 2 ? 4.2 : 3.0;
     if (minDist > 12) {
-      closest.x += Math.cos(angle) * 3.1;
-      closest.y += Math.sin(angle) * 3.1;
+      closest.x += Math.cos(angle) * aiSpeed;
+      closest.y += Math.sin(angle) * aiSpeed;
     }
     // Away hit
     if (minDist < closest.radius + ball.radius + 10 && ball.z < 48 && ball.lastTouch === "home") {
-      ball.vx = -(5.0 + Math.random() * 1.8);
+      const returnBoost = currentLevel === 2 ? 1.5 : 0;
+      ball.vx = -(5.0 + returnBoost + Math.random() * 1.6);
       ball.vy = (Math.random() - 0.5) * 3.2;
       ball.vz = 5.5;
       ball.lastTouch = "away";
@@ -477,8 +487,29 @@ resetBtn.addEventListener("click", () => {
   rallyActive = false;
   resetPositions();
   placeBallAtServer();
-  updateScoreboard("READY");
+  updateScoreboard(`LVL ${currentLevel} • READY`);
   showBanner("Match Reset!", 70);
+});
+
+function selectLevel(level) {
+  currentLevel = level;
+  level1Btn.classList.toggle("active", level === 1);
+  level2Btn.classList.toggle("active", level === 2);
+}
+
+level1Btn.addEventListener("click", () => selectLevel(1));
+level2Btn.addEventListener("click", () => selectLevel(2));
+
+startGameBtn.addEventListener("click", () => {
+  gameStarted = true;
+  homeScreen.classList.add("hidden");
+  homeScore = 0;
+  awayScore = 0;
+  rallyActive = false;
+  resetPositions();
+  placeBallAtServer();
+  updateScoreboard(`LVL ${currentLevel} • READY`);
+  showBanner(`Level ${currentLevel} Started! Press SPACE to Serve`, 100);
 });
 
 updateScoreboard("READY");

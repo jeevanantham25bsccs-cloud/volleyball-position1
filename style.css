@@ -237,3 +237,120 @@ body {
 .hint strong {
   color: #e2e8f0;
 }
+
+/* Home Screen Overlay */
+.home-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 100;
+}
+
+.home-overlay.hidden {
+  display: none;
+}
+
+.home-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--panel-bg);
+  border: 2px solid var(--panel-border);
+  border-radius: 20px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.home-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: var(--accent-gold);
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.home-title {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: 0.4px;
+}
+
+.home-instructions {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.home-instructions strong {
+  color: var(--accent-home);
+}
+
+.level-select {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.level-btn {
+  background: #0f172a;
+  border: 2px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 12px 10px;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+}
+
+.level-btn:hover {
+  border-color: #64748b;
+}
+
+.level-btn.active {
+  border-color: var(--accent-home);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.level-name {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.level-desc {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.btn-start {
+  width: 100%;
+  padding: 13px 20px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #0ea5e9, #0284c7);
+  color: #fff;
+  border-radius: 12px;
+  margin-top: 6px;
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.35);
+}
+
+.btn-start:hover {
+  background: linear-gradient(135deg, #38bdf8, #0369a1);
+}

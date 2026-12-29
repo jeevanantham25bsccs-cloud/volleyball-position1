@@ -7,6 +7,29 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="homeScreen" class="home-overlay">
+    <div class="home-card">
+      <div class="home-badge">2D SPORTS ARCADE</div>
+      <h1 class="home-title">🏐 Volleyball Position</h1>
+      <p class="home-instructions">
+        Learn and play all 6 court positions (P1–P6). Select a player with <strong>1–6</strong> or click, move with <strong>WASD / Arrows</strong>, press <strong>Space</strong> to Serve &amp; Hit, and <strong>R</strong> to Rotate.
+      </p>
+
+      <div class="level-select" role="group" aria-label="Select Level">
+        <button id="level1Btn" class="level-btn active" data-level="1">
+          <span class="level-name">Level 1</span>
+          <span class="level-desc">Casual • Slower Ball</span>
+        </button>
+        <button id="level2Btn" class="level-btn" data-level="2">
+          <span class="level-name">Level 2</span>
+          <span class="level-desc">Pro • Fast Rally</span>
+        </button>
+      </div>
+
+      <button id="startGameBtn" class="btn btn-start">Start Game</button>
+    </div>
+  </div>
+
   <div class="app-container">
     <header class="top-bar">
       <div class="brand">
