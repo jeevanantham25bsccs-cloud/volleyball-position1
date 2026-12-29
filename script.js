@@ -106,6 +106,7 @@ const ball = {
   vx: 0,
   vy: 0,
   vz: 0,
+  swerveY: 0,
   radius: 13,
   lastTouch: "home",
   targetX: null,
@@ -246,15 +247,26 @@ function launchIncomingBall() {
     cycleEnvSwitch();
   }
 
-  // Pick a random opponent server & a random target zone on Home court
+  // Pick a random opponent server & target zone
   const awayServer = awayPlayers[Math.floor(Math.random() * awayPlayers.length)];
   const targetSlot = HOME_SLOTS[Math.floor(Math.random() * HOME_SLOTS.length)];
-  const spread = currentLevel === 2 ? 70 : 40;
-  const targetX = Math.max(COURT.x + 25, Math.min(COURT.netX - 25, targetSlot.x + (Math.random() - 0.5) * spread));
-  const targetY = Math.max(COURT.y + 25, Math.min(COURT.y + COURT.h - 25, targetSlot.y + (Math.random() - 0.5) * spread));
+  let targetX;
+  let targetY;
+  let flightFrames;
 
-  // Varied speed & arc based on level (Level 2 is fast & challenging)
-  const flightFrames = currentLevel === 2 ? 36 + Math.random() * 10 : 105 + Math.random() * 20;
+  if (currentLevel === 2) {
+    // Unpredictable court areas + mix of fast spikes and slow floaters
+    targetX = COURT.x + 28 + Math.random() * (COURT.netX - COURT.x - 56);
+    targetY = COURT.y + 28 + Math.random() * (COURT.h - 56);
+    const isFastShot = Math.random() < 0.6;
+    flightFrames = isFastShot ? 30 + Math.random() * 8 : 75 + Math.random() * 20;
+    ball.swerveY = (Math.random() < 0.5 ? -1 : 1) * (0.04 + Math.random() * 0.05);
+  } else {
+    targetX = Math.max(COURT.x + 25, Math.min(COURT.netX - 25, targetSlot.x + (Math.random() - 0.5) * 40));
+    targetY = Math.max(COURT.y + 25, Math.min(COURT.y + COURT.h - 25, targetSlot.y + (Math.random() - 0.5) * 40));
+    flightFrames = 105 + Math.random() * 20;
+    ball.swerveY = 0;
+  }
   ball.x = awayServer.x - 18;
   ball.y = awayServer.y;
   ball.z = 26;
@@ -411,8 +423,11 @@ function updateGame() {
 
   ball.x += ball.vx;
   ball.y += ball.vy;
-  if (currentLevel === 2 && envMode === "WIND") {
-    ball.vy += 0.08; // Crosswind curves ball
+  if (currentLevel === 2) {
+    ball.vy += ball.swerveY;
+    if (envMode === "WIND") {
+      ball.vy += 0.08; // Crosswind curves ball
+    }
   }
   ball.z += ball.vz;
   ball.vz -= 0.18; // gravity
