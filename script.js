@@ -248,8 +248,14 @@ function scorePoint(winner) {
     showBanner("Point! Next incoming ball...", 90);
   } else {
     awayScore += 1;
-    updateScoreboard("AWAY POINT");
-    showBanner("Away Scores! Next incoming ball...", 90);
+    if (currentLevel === 1) {
+      homeScore = Math.max(0, homeScore - 1);
+      updateScoreboard("MISSED (-1)");
+      showBanner("Missed Interception! -1 Point. Next ball...", 90);
+    } else {
+      updateScoreboard("AWAY POINT");
+      showBanner("Away Scores! Next incoming ball...", 90);
+    }
   }
 
   if (roundRestartTimer) clearTimeout(roundRestartTimer);
@@ -332,8 +338,9 @@ function updateGame() {
           ball.targetX = null;
           ball.targetY = null;
           ball.trail = [];
+          localStorage.setItem("volleyball_level1_final_score", String(homeScore));
           updateScoreboard("LVL 1 COMPLETE!");
-          showBanner(`Level 1 Complete! You reached ${LEVEL1_TARGET} points!`, 180);
+          showBanner(`Level 1 Complete! Final Score: ${homeScore} (Saved)`, 180);
         }
         break;
       }
@@ -616,13 +623,14 @@ function drawBanner() {
 function drawSelectedHud() {
   const p = homePlayers[selectedIndex];
   const rowLabel = p.x >= COURT.netX - COURT.attackOffset ? "FRONT ROW" : "BACK ROW";
-  const text = `Selected: Player #${selectedIndex + 1}  |  P${p.pos} (${p.role})  |  ${rowLabel}`;
+  const scorePart = currentLevel === 1 ? `  |  Score: ${homeScore}/${LEVEL1_TARGET}` : "";
+  const text = `Selected: #${selectedIndex + 1} (P${p.pos} - ${rowLabel})${scorePart}`;
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-  ctx.fillRect(COURT.x, 12, 340, 26);
+  ctx.fillRect(COURT.x, 12, 370, 26);
   ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(COURT.x, 12, 340, 26);
+  ctx.strokeRect(COURT.x, 12, 370, 26);
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 11.5px Segoe UI, sans-serif";
