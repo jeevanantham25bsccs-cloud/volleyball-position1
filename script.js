@@ -271,7 +271,7 @@ function useLevel2Move() {
 
 function rotateHomeTeam() {
   // Standard clockwise rotation: P1 -> P6 -> P5 -> P4 -> P3 -> P2 -> P1
-function resetPositions() {
+  homePlayers.forEach((p) => {
     p.pos = p.pos === 1 ? 6 : p.pos - 1;
     const targetSlot = HOME_SLOTS.find((s) => s.pos === p.pos);
     p.homeX = targetSlot.x;
