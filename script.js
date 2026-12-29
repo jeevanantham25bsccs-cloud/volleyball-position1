@@ -4,6 +4,8 @@ const ctx = canvas.getContext("2d");
 const homeScoreEl = document.getElementById("homeScore");
 const awayScoreEl = document.getElementById("awayScore");
 const rallyStatusEl = document.getElementById("rallyStatus");
+const levelBadgeEl = document.getElementById("levelBadge");
+const hudMetricEl = document.getElementById("hudMetric");
 const serveBtn = document.getElementById("serveBtn");
 const rotateBtn = document.getElementById("rotateBtn");
 const resetBtn = document.getElementById("resetBtn");
@@ -120,8 +122,16 @@ let roundRestartTimer = null;
 function updateScoreboard(statusText) {
   homeScoreEl.textContent = homeScore;
   awayScoreEl.textContent = awayScore;
+  levelBadgeEl.textContent = `LVL ${currentLevel}`;
+  hudMetricEl.textContent = currentLevel === 1 ? `TIME: ${timeLeft}s` : `MOVES: ${movesLeft}`;
   if (statusText) {
     rallyStatusEl.textContent = statusText;
+    rallyStatusEl.classList.remove("win", "loss");
+    if (statusText.includes("WIN")) {
+      rallyStatusEl.classList.add("win");
+    } else if (statusText.includes("LOSS") || statusText.includes("OUT OF MOVES")) {
+      rallyStatusEl.classList.add("loss");
+    }
   }
 }
 
@@ -202,6 +212,7 @@ function endLevel2OutOfMoves() {
 function useLevel2Move() {
   if (currentLevel !== 2 || levelEnded) return;
   movesLeft = Math.max(0, movesLeft - 1);
+  updateScoreboard();
   if (movesLeft === 0) {
     endLevel2OutOfMoves();
   }
@@ -334,6 +345,8 @@ function startLevel1Timer() {
     if (timeLeft <= 0) {
       timeLeft = 0;
       endLevel1(homeScore >= LEVEL1_TARGET);
+    } else {
+      updateScoreboard();
     }
   }, 1000);
 }
