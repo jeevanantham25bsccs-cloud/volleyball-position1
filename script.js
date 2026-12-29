@@ -479,12 +479,31 @@ function drawBanner() {
   }
 }
 
+function drawSelectedHud() {
+  const p = homePlayers[selectedIndex];
+  const rowLabel = p.x >= COURT.netX - COURT.attackOffset ? "FRONT ROW" : "BACK ROW";
+  const text = `Selected: Player #${selectedIndex + 1}  |  P${p.pos} (${p.role})  |  ${rowLabel}`;
+
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.fillRect(COURT.x, 12, 340, 26);
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(COURT.x, 12, 340, 26);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 11.5px Segoe UI, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, COURT.x + 10, 25);
+}
+
 function gameLoop() {
   updateGame();
   drawCourt();
   drawPlayers(homePlayers, true);
   drawPlayers(awayPlayers, false);
   drawBall();
+  drawSelectedHud();
   drawBanner();
   requestAnimationFrame(gameLoop);
 }
@@ -524,14 +543,19 @@ canvas.addEventListener("mousedown", (e) => {
     if (Math.hypot(x - p.x, y - p.y) <= p.radius + 8) {
       selectedIndex = idx;
       isDraggingPlayer = true;
+      canvas.style.cursor = "grabbing";
       showBanner(`Selected Player #${idx + 1} (P${p.pos} - ${p.role})`, 60);
     }
   });
 });
 
 canvas.addEventListener("mousemove", (e) => {
-  if (!isDraggingPlayer) return;
   const { x, y } = getCanvasCoords(e);
+  if (!isDraggingPlayer) {
+    const hovering = homePlayers.some((p) => Math.hypot(x - p.x, y - p.y) <= p.radius + 8);
+    canvas.style.cursor = hovering ? "grab" : "default";
+    return;
+  }
   const p = homePlayers[selectedIndex];
   p.x = Math.max(COURT.x + 18, Math.min(COURT.netX - 24, x));
   p.y = Math.max(COURT.y + 18, Math.min(COURT.y + COURT.h - 18, y));
@@ -539,6 +563,12 @@ canvas.addEventListener("mousemove", (e) => {
 
 window.addEventListener("mouseup", () => {
   isDraggingPlayer = false;
+  canvas.style.cursor = "default";
+});
+
+canvas.addEventListener("mouseleave", () => {
+  isDraggingPlayer = false;
+  canvas.style.cursor = "default";
 });
 
 serveBtn.addEventListener("click", serveBall);
