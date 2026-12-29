@@ -11,6 +11,13 @@ const homeScreen = document.getElementById("homeScreen");
 const startGameBtn = document.getElementById("startGameBtn");
 const level1Btn = document.getElementById("level1Btn");
 const level2Btn = document.getElementById("level2Btn");
+const levelCompleteScreen = document.getElementById("levelCompleteScreen");
+const completeBadge = document.getElementById("completeBadge");
+const completeTitle = document.getElementById("completeTitle");
+const completeMessage = document.getElementById("completeMessage");
+const finalScoreValue = document.getElementById("finalScoreValue");
+const continueLevel2Btn = document.getElementById("continueLevel2Btn");
+const playAgainBtn = document.getElementById("playAgainBtn");
 
 // Court dimensions inside 960x540 canvas
 const COURT = {
@@ -55,6 +62,7 @@ const LEVEL1_TIME_LIMIT = 45;
 let timeLeft = LEVEL1_TIME_LIMIT;
 let levelTimerInterval = null;
 let levelEnded = false;
+let level2Unlocked = localStorage.getItem("volleyball_level2_unlocked") === "true";
 let formationRewarded = false;
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
@@ -231,12 +239,23 @@ function endLevel1(won) {
   localStorage.setItem("volleyball_level1_final_score", String(homeScore));
 
   if (won) {
+    level2Unlocked = true;
+    localStorage.setItem("volleyball_level2_unlocked", "true");
+    syncLevel2LockState();
     updateScoreboard("YOU WIN!");
-    showBanner(`YOU WIN! Final Score: ${homeScore} — Click Reset or press SPACE to Restart`, 9999);
+    completeBadge.textContent = "LEVEL 1 COMPLETE";
+    completeTitle.textContent = "🎉 Congratulations!";
+    completeMessage.textContent = "You mastered the 6 court positions and unlocked Level 2!";
+    continueLevel2Btn.style.display = "block";
   } else {
     updateScoreboard("TIME UP - LOSS");
-    showBanner(`TIME'S UP! YOU LOSE (${homeScore}/${LEVEL1_TARGET}) — Click Reset or press SPACE`, 9999);
+    completeBadge.textContent = "TIME'S UP";
+    completeTitle.textContent = "Almost There!";
+    completeMessage.textContent = `Reach ${LEVEL1_TARGET} points before time runs out to unlock Level 2.`;
+    continueLevel2Btn.style.display = "none";
   }
+  finalScoreValue.textContent = homeScore;
+  levelCompleteScreen.classList.remove("hidden");
 }
 
 function startLevel1Timer() {
@@ -787,7 +806,21 @@ serveBtn.addEventListener("click", serveBall);
 rotateBtn.addEventListener("click", rotateHomeTeam);
 resetBtn.addEventListener("click", restartLevel);
 
+function syncLevel2LockState() {
+  const descEl = level2Btn.querySelector(".level-desc");
+  if (level2Unlocked) {
+    level2Btn.classList.remove("locked");
+    descEl.textContent = "Pro • Fast Rally";
+  } else {
+    level2Btn.classList.add("locked");
+    descEl.textContent = "🔒 Complete Level 1";
+  }
+}
+
 function selectLevel(level) {
+  if (level === 2 && !level2Unlocked) {
+    return;
+  }
   currentLevel = level;
   level1Btn.classList.toggle("active", level === 1);
   level2Btn.classList.toggle("active", level === 2);
@@ -795,6 +828,20 @@ function selectLevel(level) {
 
 level1Btn.addEventListener("click", () => selectLevel(1));
 level2Btn.addEventListener("click", () => selectLevel(2));
+
+continueLevel2Btn.addEventListener("click", () => {
+  levelCompleteScreen.classList.add("hidden");
+  selectLevel(2);
+  restartLevel();
+});
+
+playAgainBtn.addEventListener("click", () => {
+  levelCompleteScreen.classList.add("hidden");
+  selectLevel(1);
+  restartLevel();
+});
+
+syncLevel2LockState();
 
 startGameBtn.addEventListener("click", () => {
   gameStarted = true;
