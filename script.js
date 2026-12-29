@@ -394,7 +394,7 @@ function drawPlayers(players, isHome) {
     ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
     ctx.fill();
 
-    // Player circle
+    // Simple player character: jersey body + head
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
     ctx.fillStyle = p.color;
@@ -403,16 +403,25 @@ function drawPlayers(players, isHome) {
     ctx.strokeStyle = "#ffffff";
     ctx.stroke();
 
-    // Player label
+    // Small head above jersey
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - p.radius - 5, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#fde68a";
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#1e293b";
+    ctx.stroke();
+
+    // Player number (1 to 6)
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 12px Segoe UI, sans-serif";
+    ctx.font = "bold 15px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(p.label, p.x, p.y - 1);
+    ctx.fillText(isHome ? String(idx + 1) : `A${idx + 1}`, p.x, p.y + 1);
 
     // Position badge (P1..P6)
     ctx.fillStyle = "#0f172a";
-    ctx.fillRect(p.x - 14, p.y + p.radius + 4, 28, 15);
+    ctx.fillRect(p.x - 15, p.y + p.radius + 4, 30, 15);
     ctx.fillStyle = isHome ? "#38bdf8" : "#fda4af";
     ctx.font = "bold 10px Segoe UI, sans-serif";
     ctx.fillText(`P${p.pos}`, p.x, p.y + p.radius + 12);
@@ -499,19 +508,37 @@ window.addEventListener("keyup", (e) => {
   keys[e.code] = false;
 });
 
-canvas.addEventListener("click", (e) => {
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const clickX = (e.clientX - rect.left) * scaleX;
-  const clickY = (e.clientY - rect.top) * scaleY;
+let isDraggingPlayer = false;
 
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height),
+  };
+}
+
+canvas.addEventListener("mousedown", (e) => {
+  const { x, y } = getCanvasCoords(e);
   homePlayers.forEach((p, idx) => {
-    if (Math.hypot(clickX - p.x, clickY - p.y) <= p.radius + 8) {
+    if (Math.hypot(x - p.x, y - p.y) <= p.radius + 8) {
       selectedIndex = idx;
-      showBanner(`Selected ${p.label} (P${p.pos} - ${p.role})`, 60);
+      isDraggingPlayer = true;
+      showBanner(`Selected Player #${idx + 1} (P${p.pos} - ${p.role})`, 60);
     }
   });
+});
+
+canvas.addEventListener("mousemove", (e) => {
+  if (!isDraggingPlayer) return;
+  const { x, y } = getCanvasCoords(e);
+  const p = homePlayers[selectedIndex];
+  p.x = Math.max(COURT.x + 18, Math.min(COURT.netX - 24, x));
+  p.y = Math.max(COURT.y + 18, Math.min(COURT.y + COURT.h - 18, y));
+});
+
+window.addEventListener("mouseup", () => {
+  isDraggingPlayer = false;
 });
 
 serveBtn.addEventListener("click", serveBall);
