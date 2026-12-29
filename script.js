@@ -90,7 +90,12 @@ const ball = {
   vz: 0,
   radius: 13,
   lastTouch: "home",
+  targetX: null,
+  targetY: null,
+  trail: [],
 };
+
+let roundRestartTimer = null;
 
 function updateScoreboard(statusText) {
   homeScoreEl.textContent = homeScore;
@@ -145,23 +150,46 @@ function rotateHomeTeam() {
   showBanner("Team Rotated Clockwise!", 90);
 }
 
+function launchIncomingBall() {
+  if (!gameStarted) return;
+  resetPositions();
+
+  // Pick a random opponent server & a random target zone on Home court
+  const awayServer = awayPlayers[Math.floor(Math.random() * awayPlayers.length)];
+  const targetSlot = HOME_SLOTS[Math.floor(Math.random() * HOME_SLOTS.length)];
+  const targetX = targetSlot.x + (Math.random() - 0.5) * 40;
+  const targetY = targetSlot.y + (Math.random() - 0.5) * 40;
+
+  // Varied speed & arc based on level
+  const flightFrames = currentLevel === 2 ? 52 + Math.random() * 14 : 72 + Math.random() * 18;
+  ball.x = awayServer.x - 18;
+  ball.y = awayServer.y;
+  ball.z = 26;
+  ball.vx = (targetX - ball.x) / flightFrames;
+  ball.vy = (targetY - ball.y) / flightFrames;
+  ball.vz = (0.18 * flightFrames) / 2 - ball.z / flightFrames;
+  ball.lastTouch = "away";
+  ball.targetX = targetX;
+  ball.targetY = targetY;
+  ball.trail = [];
+  rallyActive = true;
+
+  updateScoreboard(`LVL ${currentLevel} • INCOMING`);
+  showBanner(`Incoming Ball to P${targetSlot.pos} (${targetSlot.role})!`, 75);
+}
+
 function serveBall() {
   if (!gameStarted) return;
+  if (roundRestartTimer) {
+    clearTimeout(roundRestartTimer);
+    roundRestartTimer = null;
+  }
   if (rallyActive) {
     // Try manual hit if ball is near selected player
     tryPlayerHit(homePlayers[selectedIndex]);
     return;
   }
-  resetPositions();
-  placeBallAtServer();
-  rallyActive = true;
-  const speedBoost = currentLevel === 2 ? 1.4 : 0;
-  ball.vx = 5.4 + speedBoost + Math.random() * 1.2;
-  ball.vy = (Math.random() - 0.5) * 2.8;
-  ball.vz = 5.8;
-  ball.lastTouch = "home";
-  updateScoreboard(`LVL ${currentLevel} • IN PLAY`);
-  showBanner("Nice Serve!", 60);
+  launchIncomingBall();
 }
 
 function tryPlayerHit(player) {
@@ -181,18 +209,28 @@ function tryPlayerHit(player) {
 
 function scorePoint(winner) {
   rallyActive = false;
+  ball.targetX = null;
+  ball.targetY = null;
+  ball.trail = [];
+
   if (winner === "home") {
     homeScore += 1;
     rotateHomeTeam();
     updateScoreboard("HOME POINT");
-    showBanner("Point! Home Scores & Rotates", 110);
+    showBanner("Point! Next incoming ball...", 90);
   } else {
     awayScore += 1;
     updateScoreboard("AWAY POINT");
-    showBanner("Away Scores! Press SPACE to Serve", 110);
+    showBanner("Away Scores! Next incoming ball...", 90);
   }
-  resetPositions();
-  placeBallAtServer();
+
+  if (roundRestartTimer) clearTimeout(roundRestartTimer);
+  roundRestartTimer = setTimeout(() => {
+    roundRestartTimer = null;
+    if (gameStarted && !rallyActive) {
+      launchIncomingBall();
+    }
+  }, 1200);
 }
 
 function updateGame() {
@@ -211,6 +249,9 @@ function updateGame() {
   if (!rallyActive) return;
 
   // Ball physics
+  ball.trail.push({ x: ball.x, y: ball.y - ball.z });
+  if (ball.trail.length > 10) ball.trail.shift();
+
   ball.x += ball.vx;
   ball.y += ball.vy;
   ball.z += ball.vz;
@@ -429,6 +470,26 @@ function drawPlayers(players, isHome) {
 }
 
 function drawBall() {
+  // Landing target marker for incoming ball
+  if (rallyActive && ball.lastTouch === "away" && ball.targetX !== null) {
+    ctx.beginPath();
+    ctx.arc(ball.targetX, ball.targetY, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Motion trail
+  ball.trail.forEach((pt, i) => {
+    const alpha = ((i + 1) / ball.trail.length) * 0.35;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, ball.radius * 0.55, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+    ctx.fill();
+  });
+
   // Shadow on court
   const shadowScale = Math.max(0.45, 1 - ball.z / 160);
   ctx.beginPath();
