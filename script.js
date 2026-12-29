@@ -50,6 +50,7 @@ let selectedIndex = 0; // Index in homePlayers
 let rallyActive = false;
 let gameStarted = false;
 let currentLevel = 1;
+const LEVEL1_TARGET = 10;
 let formationRewarded = false;
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
@@ -326,6 +327,14 @@ function updateGame() {
         ball.targetY = null;
         updateScoreboard("INTERCEPTED!");
         showBanner(`Intercepted by Player #${i + 1} (P${p.pos})! +1`, 75);
+        if (currentLevel === 1 && homeScore >= LEVEL1_TARGET) {
+          rallyActive = false;
+          ball.targetX = null;
+          ball.targetY = null;
+          ball.trail = [];
+          updateScoreboard("LVL 1 COMPLETE!");
+          showBanner(`Level 1 Complete! You reached ${LEVEL1_TARGET} points!`, 180);
+        }
         break;
       }
     }
