@@ -59,6 +59,8 @@ let gameStarted = false;
 let currentLevel = 1;
 const LEVEL1_TARGET = 10;
 const LEVEL1_TIME_LIMIT = 45;
+const LEVEL2_MAX_MOVES = 12;
+let movesLeft = LEVEL2_MAX_MOVES;
 let timeLeft = LEVEL1_TIME_LIMIT;
 let levelTimerInterval = null;
 let levelEnded = false;
@@ -175,6 +177,34 @@ function placeBallAtServer() {
   ball.lastTouch = "home";
 }
 
+function endLevel2OutOfMoves() {
+  levelEnded = true;
+  rallyActive = false;
+  if (roundRestartTimer) {
+    clearTimeout(roundRestartTimer);
+    roundRestartTimer = null;
+  }
+  ball.targetX = null;
+  ball.targetY = null;
+  ball.trail = [];
+  localStorage.setItem("volleyball_level2_final_score", String(homeScore));
+  updateScoreboard("OUT OF MOVES");
+  completeBadge.textContent = "LEVEL 2 ENDED";
+  completeTitle.textContent = "Out of Moves!";
+  completeMessage.textContent = "You used all 12 repositioning moves. Place players accurately!";
+  continueLevel2Btn.style.display = "none";
+  finalScoreValue.textContent = homeScore;
+  levelCompleteScreen.classList.remove("hidden");
+}
+
+function useLevel2Move() {
+  if (currentLevel !== 2 || levelEnded) return;
+  movesLeft = Math.max(0, movesLeft - 1);
+  if (movesLeft === 0) {
+    endLevel2OutOfMoves();
+  }
+}
+
 function rotateHomeTeam() {
   // Standard clockwise rotation: P1 -> P6 -> P5 -> P4 -> P3 -> P2 -> P1
 function resetPositions() {
@@ -189,6 +219,7 @@ function resetPositions() {
   if (!rallyActive) {
     placeBallAtServer();
   }
+  useLevel2Move();
   showBanner("Team Rotated Clockwise!", 90);
 }
 
@@ -724,7 +755,7 @@ function drawSelectedHud() {
   const lvlPart =
     currentLevel === 1
       ? `  |  Score: ${homeScore}/${LEVEL1_TARGET}  |  Time: ${timeLeft}s`
-      : `  |  Env: ${envMode}`;
+      : `  |  Env: ${envMode}  |  Moves: ${movesLeft}`;
   const text = `Selected: #${selectedIndex + 1} (P${p.pos} - ${rowLabel})${lvlPart}`;
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
@@ -807,6 +838,7 @@ canvas.addEventListener("mousemove", (e) => {
 window.addEventListener("mouseup", () => {
   if (isDraggingPlayer) {
     checkFormation();
+    useLevel2Move();
   }
   isDraggingPlayer = false;
   canvas.style.cursor = "default";
@@ -835,7 +867,8 @@ function restartLevel() {
     showBanner("Level 1 Restarted! Arrange players & press SPACE!", 110);
   } else {
     stopLevelTimer();
-    showBanner("Level 2 (Pro): Fast shots & sharp angles! Press SPACE!", 130);
+    movesLeft = LEVEL2_MAX_MOVES;
+    showBanner("Level 2 (Pro): 12 Moves Limit! Fast shots & sharp angles!", 130);
   }
 }
 
@@ -894,7 +927,8 @@ startGameBtn.addEventListener("click", () => {
     showBanner("Step 1: Arrange Players 1-6 (Front: P2-P4, Back: P1,P5,P6). Press SPACE!", 160);
   } else {
     stopLevelTimer();
-    showBanner("Level 2 (Pro): Fast shots & sharp angles! Press SPACE!", 130);
+    movesLeft = LEVEL2_MAX_MOVES;
+    showBanner("Level 2 (Pro): 12 Moves Limit! Fast shots & sharp angles!", 130);
   }
 });
 
