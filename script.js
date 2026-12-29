@@ -21,6 +21,7 @@ const completeMessage = document.getElementById("completeMessage");
 const finalScoreValue = document.getElementById("finalScoreValue");
 const continueLevel2Btn = document.getElementById("continueLevel2Btn");
 const playAgainBtn = document.getElementById("playAgainBtn");
+const mainMenuBtn = document.getElementById("mainMenuBtn");
 
 // Court dimensions inside 960x540 canvas
 const COURT = {
@@ -1063,9 +1064,20 @@ continueLevel2Btn.addEventListener("click", () => {
 });
 
 playAgainBtn.addEventListener("click", () => {
+  playSound("click");
   levelCompleteScreen.classList.add("hidden");
-  selectLevel(1);
   restartLevel();
+});
+
+mainMenuBtn.addEventListener("click", () => {
+  playSound("click");
+  stopLevelTimer();
+  rallyActive = false;
+  gameStarted = false;
+  levelEnded = false;
+  levelCompleteScreen.classList.add("hidden");
+  homeScreen.classList.remove("hidden");
+  syncLevel2LockState();
 });
 
 syncLevel2LockState();
