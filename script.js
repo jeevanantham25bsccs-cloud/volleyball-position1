@@ -50,6 +50,7 @@ let selectedIndex = 0; // Index in homePlayers
 let rallyActive = false;
 let gameStarted = false;
 let currentLevel = 1;
+let formationRewarded = false;
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
 
@@ -110,6 +111,32 @@ function showBanner(text, duration = 110) {
   messageTimer = duration;
 }
 
+function checkFormation() {
+  let misplaced = [];
+  homePlayers.forEach((p, idx) => {
+    const isFrontRow = p.pos === 2 || p.pos === 3 || p.pos === 4;
+    const inFrontZone = p.x >= COURT.netX - COURT.attackOffset;
+    const distToSlot = Math.hypot(p.x - p.homeX, p.y - p.homeY);
+
+    if ((isFrontRow && !inFrontZone) || (!isFrontRow && inFrontZone) || distToSlot > 60) {
+      misplaced.push({ playerNum: idx + 1, pos: p.pos, role: p.role, wrongRow: isFrontRow !== inFrontZone });
+    }
+  });
+
+  if (misplaced.length === 0) {
+    if (!formationRewarded) {
+      formationRewarded = true;
+      homeScore += 5;
+      updateScoreboard("FORMATION OK");
+      showBanner("Perfect 6-Player Formation! +5 Bonus Points!", 100);
+    }
+  } else {
+    formationRewarded = false;
+    const first = misplaced[0];
+    const rowHint = first.pos >= 2 && first.pos <= 4 ? "Front Row" : "Back Row";
+    showBanner(`Hint: Move Player #${first.playerNum} to P${first.pos} (${rowHint} - ${first.role})`, 70);
+  }
+}
 function resetPositions() {
   homePlayers.forEach((p) => {
     p.x = p.homeX;
@@ -135,7 +162,7 @@ function placeBallAtServer() {
 
 function rotateHomeTeam() {
   // Standard clockwise rotation: P1 -> P6 -> P5 -> P4 -> P3 -> P2 -> P1
-  homePlayers.forEach((p) => {
+function resetPositions() {
     p.pos = p.pos === 1 ? 6 : p.pos - 1;
     const targetSlot = HOME_SLOTS.find((s) => s.pos === p.pos);
     p.homeX = targetSlot.x;
@@ -383,7 +410,23 @@ function drawCourt() {
   ctx.fillText("BACK ROW", COURT.x + COURT.w - (COURT.w / 2 - COURT.attackOffset) / 2, COURT.y + 20);
 
   // Court position markings (P1-P6) on both sides
-  [...HOME_SLOTS, ...AWAY_SLOTS].forEach((slot) => {
+  HOME_SLOTS.forEach((slot) => {
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, 26, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    ctx.font = "bold 11px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`P${slot.pos}`, slot.x, slot.y);
+  });
+
+  AWAY_SLOTS.forEach((slot) => {
     ctx.beginPath();
     ctx.arc(slot.x, slot.y, 26, 0, Math.PI * 2);
     ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
@@ -629,6 +672,9 @@ canvas.addEventListener("mousemove", (e) => {
 });
 
 window.addEventListener("mouseup", () => {
+  if (isDraggingPlayer) {
+    checkFormation();
+  }
   isDraggingPlayer = false;
   canvas.style.cursor = "default";
 });
