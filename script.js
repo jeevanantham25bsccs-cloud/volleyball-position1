@@ -51,6 +51,10 @@ let rallyActive = false;
 let gameStarted = false;
 let currentLevel = 1;
 const LEVEL1_TARGET = 10;
+const LEVEL1_TIME_LIMIT = 45;
+let timeLeft = LEVEL1_TIME_LIMIT;
+let levelTimerInterval = null;
+let levelEnded = false;
 let formationRewarded = false;
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
@@ -206,8 +210,55 @@ function launchIncomingBall() {
   showBanner(`Incoming Ball to P${targetSlot.pos} (${targetSlot.role})!`, 75);
 }
 
+function stopLevelTimer() {
+  if (levelTimerInterval) {
+    clearInterval(levelTimerInterval);
+    levelTimerInterval = null;
+  }
+}
+
+function endLevel1(won) {
+  levelEnded = true;
+  rallyActive = false;
+  stopLevelTimer();
+  if (roundRestartTimer) {
+    clearTimeout(roundRestartTimer);
+    roundRestartTimer = null;
+  }
+  ball.targetX = null;
+  ball.targetY = null;
+  ball.trail = [];
+  localStorage.setItem("volleyball_level1_final_score", String(homeScore));
+
+  if (won) {
+    updateScoreboard("YOU WIN!");
+    showBanner(`YOU WIN! Final Score: ${homeScore} — Click Reset or press SPACE to Restart`, 9999);
+  } else {
+    updateScoreboard("TIME UP - LOSS");
+    showBanner(`TIME'S UP! YOU LOSE (${homeScore}/${LEVEL1_TARGET}) — Click Reset or press SPACE`, 9999);
+  }
+}
+
+function startLevel1Timer() {
+  stopLevelTimer();
+  timeLeft = LEVEL1_TIME_LIMIT;
+  levelEnded = false;
+  levelTimerInterval = setInterval(() => {
+    if (!gameStarted || levelEnded || currentLevel !== 1) return;
+    timeLeft -= 1;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      endLevel1(homeScore >= LEVEL1_TARGET);
+    }
+  }, 1000);
+}
+
 function serveBall() {
   if (!gameStarted) return;
+  if (levelEnded) {
+    restartLevel();
+    return;
+  }
   if (roundRestartTimer) {
     clearTimeout(roundRestartTimer);
     roundRestartTimer = null;
@@ -334,13 +385,7 @@ function updateGame() {
         updateScoreboard("INTERCEPTED!");
         showBanner(`Intercepted by Player #${i + 1} (P${p.pos})! +1`, 75);
         if (currentLevel === 1 && homeScore >= LEVEL1_TARGET) {
-          rallyActive = false;
-          ball.targetX = null;
-          ball.targetY = null;
-          ball.trail = [];
-          localStorage.setItem("volleyball_level1_final_score", String(homeScore));
-          updateScoreboard("LVL 1 COMPLETE!");
-          showBanner(`Level 1 Complete! Final Score: ${homeScore} (Saved)`, 180);
+          endLevel1(true);
         }
         break;
       }
@@ -623,14 +668,14 @@ function drawBanner() {
 function drawSelectedHud() {
   const p = homePlayers[selectedIndex];
   const rowLabel = p.x >= COURT.netX - COURT.attackOffset ? "FRONT ROW" : "BACK ROW";
-  const scorePart = currentLevel === 1 ? `  |  Score: ${homeScore}/${LEVEL1_TARGET}` : "";
-  const text = `Selected: #${selectedIndex + 1} (P${p.pos} - ${rowLabel})${scorePart}`;
+  const lvl1Part = currentLevel === 1 ? `  |  Score: ${homeScore}/${LEVEL1_TARGET}  |  Time: ${timeLeft}s` : "";
+  const text = `Selected: #${selectedIndex + 1} (P${p.pos} - ${rowLabel})${lvl1Part}`;
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-  ctx.fillRect(COURT.x, 12, 370, 26);
+  ctx.fillRect(COURT.x, 12, 460, 26);
   ctx.strokeStyle = "#38bdf8";
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(COURT.x, 12, 370, 26);
+  ctx.strokeRect(COURT.x, 12, 460, 26);
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 11.5px Segoe UI, sans-serif";
@@ -716,17 +761,31 @@ canvas.addEventListener("mouseleave", () => {
   canvas.style.cursor = "default";
 });
 
-serveBtn.addEventListener("click", serveBall);
-rotateBtn.addEventListener("click", rotateHomeTeam);
-resetBtn.addEventListener("click", () => {
+function restartLevel() {
   homeScore = 0;
   awayScore = 0;
   rallyActive = false;
+  levelEnded = false;
+  formationRewarded = false;
+  if (roundRestartTimer) {
+    clearTimeout(roundRestartTimer);
+    roundRestartTimer = null;
+  }
   resetPositions();
   placeBallAtServer();
   updateScoreboard(`LVL ${currentLevel} • READY`);
-  showBanner("Match Reset!", 70);
-});
+  if (currentLevel === 1) {
+    startLevel1Timer();
+    showBanner("Level 1 Restarted! Arrange players & press SPACE!", 110);
+  } else {
+    stopLevelTimer();
+    showBanner("Match Reset!", 70);
+  }
+}
+
+serveBtn.addEventListener("click", serveBall);
+rotateBtn.addEventListener("click", rotateHomeTeam);
+resetBtn.addEventListener("click", restartLevel);
 
 function selectLevel(level) {
   currentLevel = level;
@@ -747,8 +806,10 @@ startGameBtn.addEventListener("click", () => {
   placeBallAtServer();
   updateScoreboard(`LVL ${currentLevel} • READY`);
   if (currentLevel === 1) {
+    startLevel1Timer();
     showBanner("Step 1: Arrange Players 1-6 (Front: P2-P4, Back: P1,P5,P6). Press SPACE!", 160);
   } else {
+    stopLevelTimer();
     showBanner("Level 2 (Pro) Started! Press SPACE to Serve", 100);
   }
 });
