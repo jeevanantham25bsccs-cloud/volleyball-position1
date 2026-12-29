@@ -64,6 +64,8 @@ let levelTimerInterval = null;
 let levelEnded = false;
 let level2Unlocked = localStorage.getItem("volleyball_level2_unlocked") === "true";
 let formationRewarded = false;
+const ENV_MODES = ["NORMAL", "WIND", "SLICK"];
+let envMode = "NORMAL";
 let messageText = "Press SPACE or click Serve to start!";
 let messageTimer = 0;
 
@@ -190,9 +192,28 @@ function resetPositions() {
   showBanner("Team Rotated Clockwise!", 90);
 }
 
+function cycleEnvSwitch() {
+  if (currentLevel !== 2) {
+    envMode = "NORMAL";
+    return;
+  }
+  const nextIdx = (ENV_MODES.indexOf(envMode) + 1) % ENV_MODES.length;
+  envMode = ENV_MODES[nextIdx];
+  if (envMode === "WIND") {
+    showBanner("ENV SWITCH: CROSSWIND! Ball curves mid-air!", 90);
+  } else if (envMode === "SLICK") {
+    showBanner("ENV SWITCH: SLICK COURT! Fast movement!", 90);
+  } else {
+    showBanner("ENV SWITCH: NORMAL COURT", 70);
+  }
+}
+
 function launchIncomingBall() {
   if (!gameStarted) return;
   resetPositions();
+  if (currentLevel === 2 && Math.random() < 0.45) {
+    cycleEnvSwitch();
+  }
 
   // Pick a random opponent server & a random target zone on Home court
   const awayServer = awayPlayers[Math.floor(Math.random() * awayPlayers.length)];
@@ -341,7 +362,7 @@ function scorePoint(winner) {
 function updateGame() {
   // Move selected player with WASD / Arrow keys
   const activePlayer = homePlayers[selectedIndex];
-  const speed = 4.2;
+  const speed = currentLevel === 2 && envMode === "SLICK" ? 5.8 : 4.2;
   if (keys["ArrowUp"] || keys["KeyW"]) activePlayer.y -= speed;
   if (keys["ArrowDown"] || keys["KeyS"]) activePlayer.y += speed;
   if (keys["ArrowLeft"] || keys["KeyA"]) activePlayer.x -= speed;
@@ -359,6 +380,9 @@ function updateGame() {
 
   ball.x += ball.vx;
   ball.y += ball.vy;
+  if (currentLevel === 2 && envMode === "WIND") {
+    ball.vy += 0.08; // Crosswind curves ball
+  }
   ball.z += ball.vz;
   ball.vz -= 0.18; // gravity
 
@@ -449,6 +473,14 @@ function drawCourt() {
   ctx.fillRect(COURT.netX - COURT.attackOffset, COURT.y, COURT.attackOffset, COURT.h);
   ctx.fillStyle = "rgba(244, 63, 94, 0.08)";
   ctx.fillRect(COURT.netX, COURT.y, COURT.attackOffset, COURT.h);
+
+  if (currentLevel === 2 && envMode === "WIND") {
+    ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+    ctx.fillRect(COURT.x, COURT.y, COURT.w, COURT.h);
+  } else if (currentLevel === 2 && envMode === "SLICK") {
+    ctx.fillStyle = "rgba(186, 230, 253, 0.14)";
+    ctx.fillRect(COURT.x, COURT.y, COURT.w, COURT.h);
+  }
 
   // Subtle wood plank lines
   ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
@@ -689,8 +721,11 @@ function drawBanner() {
 function drawSelectedHud() {
   const p = homePlayers[selectedIndex];
   const rowLabel = p.x >= COURT.netX - COURT.attackOffset ? "FRONT ROW" : "BACK ROW";
-  const lvl1Part = currentLevel === 1 ? `  |  Score: ${homeScore}/${LEVEL1_TARGET}  |  Time: ${timeLeft}s` : "";
-  const text = `Selected: #${selectedIndex + 1} (P${p.pos} - ${rowLabel})${lvl1Part}`;
+  const lvlPart =
+    currentLevel === 1
+      ? `  |  Score: ${homeScore}/${LEVEL1_TARGET}  |  Time: ${timeLeft}s`
+      : `  |  Env: ${envMode}`;
+  const text = `Selected: #${selectedIndex + 1} (P${p.pos} - ${rowLabel})${lvlPart}`;
 
   ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
   ctx.fillRect(COURT.x, 12, 460, 26);
