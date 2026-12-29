@@ -284,18 +284,24 @@ function updateGame() {
     }
   }
 
-  // Auto-select closest Home player when ball comes to Home side
-  if (ball.x < COURT.netX && ball.lastTouch === "away") {
-    homePlayers.forEach((p) => {
+  // Accurate collision detection for Home player interception
+  if (ball.x < COURT.netX && ball.lastTouch === "away" && ball.z <= 42 && ball.z >= 0) {
+    for (let i = 0; i < homePlayers.length; i++) {
+      const p = homePlayers[i];
       const d = Math.hypot(ball.x - p.x, ball.y - p.y);
-      if (d < p.radius + ball.radius + 12 && ball.z < 48) {
-        ball.vx = 5.2 + Math.random() * 1.6;
+      if (d <= p.radius + ball.radius + 6) {
+        homeScore += 1;
+        ball.vx = 5.4 + Math.random() * 1.5;
         ball.vy = (Math.random() - 0.5) * 3.0;
         ball.vz = 5.6;
         ball.lastTouch = "home";
-        showBanner(`${p.label} (P${p.pos}) Returned!`, 45);
+        ball.targetX = null;
+        ball.targetY = null;
+        updateScoreboard("INTERCEPTED!");
+        showBanner(`Intercepted by Player #${i + 1} (P${p.pos})! +1`, 75);
+        break;
       }
-    });
+    }
   }
 
   // Check if ball hits the floor
