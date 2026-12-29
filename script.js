@@ -8,6 +8,7 @@ const levelBadgeEl = document.getElementById("levelBadge");
 const hudMetricEl = document.getElementById("hudMetric");
 const serveBtn = document.getElementById("serveBtn");
 const rotateBtn = document.getElementById("rotateBtn");
+const muteBtn = document.getElementById("muteBtn");
 const resetBtn = document.getElementById("resetBtn");
 const homeScreen = document.getElementById("homeScreen");
 const startGameBtn = document.getElementById("startGameBtn");
@@ -119,6 +120,53 @@ const ball = {
 
 let roundRestartTimer = null;
 
+let isMuted = false;
+let audioCtx = null;
+
+function playSound(type) {
+  if (isMuted) return;
+  if (!audioCtx) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    audioCtx = new AudioContext();
+  }
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+
+  const now = audioCtx.currentTime;
+  const playTone = (freq, endFreq, duration, oscType = "sine", delay = 0, vol = 0.14) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = oscType;
+    osc.frequency.setValueAtTime(freq, now + delay);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + delay + duration);
+    }
+    gain.gain.setValueAtTime(vol, now + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now + delay);
+    osc.stop(now + delay + duration);
+  };
+
+  if (type === "click") {
+    playTone(620, 480, 0.05, "triangle", 0, 0.1);
+  } else if (type === "intercept") {
+    playTone(300, 540, 0.09, "sine", 0, 0.16);
+  } else if (type === "score") {
+    playTone(523, 523, 0.1, "triangle", 0, 0.14);
+    playTone(659, 659, 0.14, "triangle", 0.09, 0.14);
+  } else if (type === "win") {
+    playTone(523, 523, 0.12, "triangle", 0, 0.15);
+    playTone(659, 659, 0.12, "triangle", 0.12, 0.15);
+    playTone(784, 784, 0.25, "triangle", 0.24, 0.16);
+  } else if (type === "loss") {
+    playTone(340, 220, 0.28, "sawtooth", 0, 0.1);
+  }
+}
+
 function updateScoreboard(statusText) {
   homeScoreEl.textContent = homeScore;
   awayScoreEl.textContent = awayScore;
@@ -156,6 +204,7 @@ function checkFormation() {
     if (!formationRewarded) {
       formationRewarded = true;
       homeScore += 5;
+      playSound("score");
       updateScoreboard("FORMATION OK");
       showBanner("Perfect 6-Player Formation! +5 Bonus Points!", 100);
     }
@@ -190,6 +239,7 @@ function placeBallAtServer() {
 }
 
 function endLevel2OutOfMoves() {
+  playSound("loss");
   levelEnded = true;
   rallyActive = false;
   if (roundRestartTimer) {
@@ -316,6 +366,7 @@ function endLevel1(won) {
   localStorage.setItem("volleyball_level1_final_score", String(homeScore));
 
   if (won) {
+    playSound("win");
     level2Unlocked = true;
     localStorage.setItem("volleyball_level2_unlocked", "true");
     syncLevel2LockState();
@@ -325,6 +376,7 @@ function endLevel1(won) {
     completeMessage.textContent = "You mastered the 6 court positions and unlocked Level 2!";
     continueLevel2Btn.style.display = "block";
   } else {
+    playSound("loss");
     updateScoreboard("TIME UP - LOSS");
     completeBadge.textContent = "TIME'S UP";
     completeTitle.textContent = "Almost There!";
@@ -486,6 +538,7 @@ function updateGame() {
       const p = homePlayers[i];
       const d = Math.hypot(ball.x - p.x, ball.y - p.y);
       if (d <= p.radius + ball.radius + hitMargin) {
+        playSound("intercept");
         const accuratePos = Math.hypot(p.x - p.homeX, p.y - p.homeY) <= 55;
         const pointsEarned = accuratePos ? 3 : 1;
         homeScore += pointsEarned;
@@ -955,9 +1008,23 @@ function restartLevel() {
   }
 }
 
-serveBtn.addEventListener("click", serveBall);
-rotateBtn.addEventListener("click", rotateHomeTeam);
-resetBtn.addEventListener("click", restartLevel);
+serveBtn.addEventListener("click", () => {
+  playSound("click");
+  serveBall();
+});
+rotateBtn.addEventListener("click", () => {
+  playSound("click");
+  rotateHomeTeam();
+});
+muteBtn.addEventListener("click", () => {
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? "🔇 Muted" : "🔊 Sound";
+  if (!isMuted) playSound("click");
+});
+resetBtn.addEventListener("click", () => {
+  playSound("click");
+  restartLevel();
+});
 
 function syncLevel2LockState() {
   const descEl = level2Btn.querySelector(".level-desc");
