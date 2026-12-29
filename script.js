@@ -288,6 +288,12 @@ function drawCourt() {
   ctx.fillStyle = grad;
   ctx.fillRect(COURT.x, COURT.y, COURT.w, COURT.h);
 
+  // Subtle front-row & back-row zone shading
+  ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+  ctx.fillRect(COURT.netX - COURT.attackOffset, COURT.y, COURT.attackOffset, COURT.h);
+  ctx.fillStyle = "rgba(244, 63, 94, 0.08)";
+  ctx.fillRect(COURT.netX, COURT.y, COURT.attackOffset, COURT.h);
+
   // Subtle wood plank lines
   ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
   ctx.lineWidth = 1;
@@ -320,17 +326,46 @@ function drawCourt() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Net posts & net mesh
-  ctx.fillStyle = "#e2e8f0";
-  ctx.fillRect(COURT.netX - 5, COURT.y - 12, 10, 14);
-  ctx.fillRect(COURT.netX - 5, COURT.y + COURT.h - 2, 10, 14);
+  // Front-row & Back-row zone labels
+  ctx.font = "bold 11px Segoe UI, sans-serif";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+  ctx.textAlign = "center";
+  ctx.fillText("BACK ROW", COURT.x + (COURT.w / 2 - COURT.attackOffset) / 2, COURT.y + 20);
+  ctx.fillText("FRONT ROW", COURT.netX - COURT.attackOffset / 2, COURT.y + 20);
+  ctx.fillText("FRONT ROW", COURT.netX + COURT.attackOffset / 2, COURT.y + 20);
+  ctx.fillText("BACK ROW", COURT.x + COURT.w - (COURT.w / 2 - COURT.attackOffset) / 2, COURT.y + 20);
 
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
-  ctx.lineWidth = 2;
+  // Court position markings (P1-P6) on both sides
+  [...HOME_SLOTS, ...AWAY_SLOTS].forEach((slot) => {
+    ctx.beginPath();
+    ctx.arc(slot.x, slot.y, 26, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Net posts & net mesh in the center
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(COURT.netX - 6, COURT.y - 14, 12, 16);
+  ctx.fillRect(COURT.netX - 6, COURT.y + COURT.h - 2, 12, 16);
+
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.moveTo(COURT.netX, COURT.y - 6);
   ctx.lineTo(COURT.netX, COURT.y + COURT.h + 6);
   ctx.stroke();
+
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(COURT.netX, COURT.y - 6);
+  ctx.lineTo(COURT.netX, COURT.y + COURT.h + 6);
+  ctx.stroke();
+  ctx.setLineDash([]);
 
   // Side labels
   ctx.font = "bold 13px Segoe UI, sans-serif";
