@@ -991,6 +991,14 @@ function restartLevel() {
   rallyActive = false;
   levelEnded = false;
   formationRewarded = false;
+  envMode = "NORMAL";
+  movesLeft = LEVEL2_MAX_MOVES;
+  timeLeft = LEVEL1_TIME_LIMIT;
+  ball.targetX = null;
+  ball.targetY = null;
+  ball.trail = [];
+  ball.swerveY = 0;
+  levelCompleteScreen.classList.add("hidden");
   if (roundRestartTimer) {
     clearTimeout(roundRestartTimer);
     roundRestartTimer = null;
@@ -1003,8 +1011,7 @@ function restartLevel() {
     showBanner("Level 1 Restarted! Arrange players & press SPACE!", 110);
   } else {
     stopLevelTimer();
-    movesLeft = LEVEL2_MAX_MOVES;
-    showBanner("Level 2 (Pro): 12 Moves Limit! Fast shots & sharp angles!", 130);
+    showBanner("Level 2 Restarted! 12 Moves Limit! Press SPACE!", 130);
   }
 }
 
